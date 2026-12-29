@@ -254,7 +254,7 @@ inline bool parsePaletteEntry(Reader& reader, std::string& name,
 			std::string value;
 			if (!reader.readString(value))
 				return false;
-			if (key == "id" || key == "Name")
+			if (key.empty() || key == "id" || key == "Name")
 				name = std::move(value);
 		} else if (type == TagCompound && (key == "properties" || key == "Properties")) {
 			for (;;) {

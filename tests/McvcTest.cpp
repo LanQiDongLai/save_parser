@@ -287,6 +287,40 @@ void testBlockDiff()
 	check(foundStoneToAir && foundAirToStone, "block diff reports correct positions");
 }
 
+void testCompoundPalette()
+{
+	// 真实 Minecraft 的 palette：无属性方块以 {"": "minecraft:stone"} 存储。
+	NbtWriter writer;
+	writer.u8(10); // root compound
+	writer.str("");
+	writer.intTag("DataVersion", 5023);
+	writer.listHeader("sections", 10, 1);
+	writer.byteTag("Y", 0);
+	writer.tag(10, "block_states");
+	std::vector<uint16_t> indices(4096, 0);
+	indices[0] = 1; // (0,0,0) -> stone
+	writer.longArrayTag("data", packIndices(indices, 4));
+	writer.listHeader("palette", 10, 2); // TagCompound elements
+	writer.tag(8, "");
+	writer.str("minecraft:air");
+	writer.end();
+	writer.tag(8, "");
+	writer.str("minecraft:stone");
+	writer.end();
+	writer.end(); // block_states
+	writer.end(); // section
+	writer.end(); // root
+
+	mcvc::ChunkBlocks blocks;
+	std::string error;
+	check(mcvc::decodeChunkBlocks(writer.data.data(), writer.data.size(), blocks, error),
+	      "compound palette decode");
+	check(mcvc::blockAt(blocks, 0, 0, 0) == "minecraft:stone",
+	      "compound palette block at (0,0,0)");
+	check(mcvc::blockAt(blocks, 1, 0, 0) == "minecraft:air",
+	      "compound palette block at (1,0,0)");
+}
+
 void testSurfaceRenderer()
 {
 	NbtWriter writer;
@@ -412,6 +446,7 @@ int main()
 	testRegionIo(temp.path / "regionio");
 	testBlockDecoder();
 	testBlockDiff();
+	testCompoundPalette();
 	testSurfaceRenderer();
 	testEndToEnd(temp.path / "e2e");
 
