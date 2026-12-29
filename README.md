@@ -14,7 +14,20 @@ ctest --test-dir build --output-on-failure
 产物：
 
 - `build/mcvc` —— 命令行工具（核心）
-- `build/mcvc_gui` —— 可选的 Qt 解析器 GUI（原有 RegionWorld 演示）
+- `build/mcvc_map_viewer` —— 基于 Qt 的 2D 俯视地图查看器
+- `build/mcvc_gui` —— 原 RegionWorld 演示 GUI
+
+## 地图查看器
+
+```bash
+./build/mcvc_map_viewer            # 默认尝试打开 ./saves 或 $MCVC_SAVE
+MCVC_SAVE=/path/to/world ./build/mcvc_map_viewer
+```
+
+- 滚轮缩放（1～32 倍）、左键拖拽平移、悬停显示方块坐标与名称
+- 「文件 → 打开存档…」切换存档
+- 渲染规则：每个方块列取最高非空气方块，按方块类型着色
+- 无头导出地图：`MCVC_SCREENSHOT=/tmp/map.png QT_QPA_PLATFORM=offscreen ./build/mcvc_map_viewer`
 
 ## 快速上手
 

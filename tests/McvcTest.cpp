@@ -2,6 +2,7 @@
 #include "core/region_io.h"
 #include "core/repo.h"
 #include "core/store.h"
+#include "mapviewer/SurfaceRenderer.h"
 
 #include <chrono>
 #include <cstdint>
@@ -137,7 +138,6 @@ std::vector<uint8_t> makeSimpleChunk(const std::vector<std::string>& palette,
 	writer.listHeader("palette", 8, static_cast<int32_t>(palette.size()));
 	for (const std::string& name : palette)
 		writer.str(name);
-	writer.end(); // palette
 	writer.end(); // block_states
 	writer.end(); // section
 	writer.end(); // root
@@ -287,6 +287,59 @@ void testBlockDiff()
 	check(foundStoneToAir && foundAirToStone, "block diff reports correct positions");
 }
 
+void testSurfaceRenderer()
+{
+	NbtWriter writer;
+	writer.u8(10); // root compound
+	writer.str("");
+	writer.intTag("DataVersion", 5023);
+	writer.listHeader("sections", 10, 2);
+
+	// Section Y=0: stone at column 0.
+	{
+		writer.byteTag("Y", 0);
+		writer.tag(10, "block_states");
+		std::vector<uint16_t> indices(4096, 0);
+		indices[0] = 1;
+		writer.longArrayTag("data", packIndices(indices, 4));
+		writer.listHeader("palette", 8, 2);
+		writer.str("minecraft:air");
+		writer.str("minecraft:stone");
+		writer.end(); // block_states
+		writer.end(); // section
+	}
+	// Section Y=1: water at column 0 (should win as the topmost block).
+	{
+		writer.byteTag("Y", 1);
+		writer.tag(10, "block_states");
+		std::vector<uint16_t> indices(4096, 0);
+		indices[0] = 1;
+		writer.longArrayTag("data", packIndices(indices, 4));
+		writer.listHeader("palette", 8, 2);
+		writer.str("minecraft:air");
+		writer.str("minecraft:water");
+		writer.end(); // block_states
+		writer.end(); // section
+	}
+	writer.end(); // root
+
+	mcvc::ChunkBlocks blocks;
+	std::string error;
+	check(mcvc::decodeChunkBlocks(writer.data.data(), writer.data.size(), blocks, error),
+	      "surface: decode");
+
+	const uint32_t voidColor = 0x001A1E26u;
+	const mcvc::ChunkSurface surface = mcvc::computeChunkSurface(blocks, voidColor);
+
+	check(surface.names[0] == "minecraft:water", "surface: topmost block is water");
+	check(surface.heights[0] == 16, "surface: water height is 16");
+	check(surface.colors[0] == mcvc::surfaceColor("minecraft:water"), "surface: water color");
+	check(surface.names[1] == "minecraft:air" && surface.colors[1] == voidColor,
+	      "surface: empty column stays void");
+	check(mcvc::surfaceColor("minecraft:grass_block") == 0xFF7BB04Au,
+	      "surface: known block color");
+}
+
 void testEndToEnd(const std::filesystem::path& root)
 {
 	const std::filesystem::path world = root / "world";
@@ -359,6 +412,7 @@ int main()
 	testRegionIo(temp.path / "regionio");
 	testBlockDecoder();
 	testBlockDiff();
+	testSurfaceRenderer();
 	testEndToEnd(temp.path / "e2e");
 
 	if (failures == 0)

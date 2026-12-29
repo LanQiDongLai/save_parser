@@ -28,6 +28,7 @@ target_link_libraries(mcvc_cli PRIVATE mcvc_core)
 find_package(Qt6 QUIET COMPONENTS Widgets)
 if(Qt6_FOUND)
     qt_standard_project_setup()
+
     qt_add_executable(mcvc_gui
         src/main.cpp
         src/world/RegionWorld.cpp
@@ -35,6 +36,16 @@ if(Qt6_FOUND)
     target_link_libraries(mcvc_gui PRIVATE Qt6::Widgets ZLIB::ZLIB)
     target_include_directories(mcvc_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     set_target_properties(mcvc_gui PROPERTIES
+        WIN32_EXECUTABLE ON
+        MACOSX_BUNDLE ON
+    )
+
+    qt_add_executable(mcvc_map_viewer
+        src/mapviewer/main.cpp
+        src/mapviewer/MapViewerWidget.cpp
+    )
+    target_link_libraries(mcvc_map_viewer PRIVATE Qt6::Widgets mcvc_core)
+    set_target_properties(mcvc_map_viewer PROPERTIES
         WIN32_EXECUTABLE ON
         MACOSX_BUNDLE ON
     )
